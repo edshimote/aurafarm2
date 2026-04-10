@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>混沌輪廻爆 — KONTON RINNE BAKU</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Noto+Sans+JP:wght@300;400;700;900&family=Bebas+Neue&display=swap');
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --red:#ff1500;--blue:#00b4ff;--gold:#ffd000;--purple:#bb00ff;
+  --ice:#a0f0ff;--orange:#ff6a00;--naruto:#ff7300;--sasuke:#8800ee;
+}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;cursor:none}
+body{font-family:'Cinzel Decorative',serif}
+#bg-canvas{position:fixed;inset:0;z-index:0}
+.scanlines{position:fixed;inset:0;z-index:999;pointer-events:none;background:repeating-linear-gradient(to bottom,transparent 0,transparent 2px,#00000018 2px,#00000018 4px)}
+.vignette{position:fixed;inset:0;z-index:998;pointer-events:none;background:radial-gradient(ellipse at center,transparent 40%,#000000bb 100%)}
+#scene{position:fixed;inset:0;z-index:2;overflow:hidden}
+#shake-wrap{position:absolute;inset:0}
+.ground{position:absolute;bottom:0;left:0;right:0;height:25vh;background:linear-gradient(to top,#060010 0%,transparent 100%);z-index:2}
+.ground-line{position:absolute;bottom:22vh;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,#ff440055,#ffcc0088,#ff440055,transparent);filter:blur(1px);z-index:3}
+
+/* TITLE */
+#title-screen{position:fixed;inset:0;z-index:900;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 60%,#12003a 0%,#000 70%);transition:opacity .8s}
+.title-logo{font-size:clamp(2rem,9vw,6rem);font-weight:900;background:linear-gradient(135deg,#ff1500 0%,#ff6600 30%,#ffd000 60%,#ff0066 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 40px #ff440099);text-align:center;line-height:1.1;letter-spacing:.05em;animation:logoPulse 3s ease-in-out infinite}
+@keyframes logoPulse{0%,100%{filter:drop-shadow(0 0 30px #ff440088)}50%{filter:drop-shadow(0 0 70px #ff6600cc)}}
+.title-en{font-family:'Bebas Neue',sans-serif;font-size:clamp(1rem,3.5vw,2.2rem);color:#ffd00099;letter-spacing:.5em;margin-top:8px}
+.title-tagline{font-family:'Noto Sans JP',sans-serif;font-size:clamp(.5rem,1.4vw,.8rem);color:#ffffff55;margin-top:18px;letter-spacing:.2em;text-align:center;line-height:2}
+.tag-chars{display:flex;gap:16px;margin-top:24px;justify-content:center;flex-wrap:wrap}
+.tag-char{font-family:'Noto Sans JP',sans-serif;font-size:.65rem;padding:5px 14px;border:1px solid;border-radius:2px;letter-spacing:.15em}
+.start-btn{margin-top:36px;padding:14px 52px;background:transparent;border:2px solid var(--red);color:var(--red);font-family:'Cinzel Decorative',serif;font-size:.95rem;cursor:pointer !important;letter-spacing:.25em;transition:all .3s;position:relative;overflow:hidden;pointer-events:all}
+.start-btn::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,#ff330044,transparent);transform:translateX(-100%);transition:transform .5s}
+.start-btn:hover{color:#fff;border-color:#ff6600;box-shadow:0 0 30px #ff330066,inset 0 0 20px #ff330022}
+.start-btn:hover::before{transform:translateX(100%)}
+
+/* CHARS */
+#chars-wrap{position:absolute;bottom:22vh;left:50%;transform:translateX(-50%);display:flex;align-items:flex-end;gap:clamp(4px,1.5vw,18px);z-index:20;opacity:0}
+.char-sprite{display:flex;flex-direction:column;align-items:center;width:clamp(58px,9vw,96px);position:relative;opacity:0;transform:translateY(80px) scale(.8);transition:opacity .6s,transform .6s}
+.char-sprite.visible{opacity:1;transform:translateY(0) scale(1)}
+.char-sprite.active-turn{filter:brightness(1.8) drop-shadow(0 0 18px var(--cc)) drop-shadow(0 0 40px var(--cc));transform:translateY(-16px) scale(1.13) !important;transition:all .3s ease-out}
+.char-icon{font-size:clamp(1.8rem,3.5vw,3rem);filter:drop-shadow(0 0 16px var(--cc));animation:charFloat 3s ease-in-out infinite alternate;position:relative;z-index:2}
+.char-halo{position:absolute;top:50%;left:50%;width:clamp(48px,8vw,86px);height:clamp(48px,8vw,86px);transform:translate(-50%,-70%);border-radius:50%;background:radial-gradient(circle,var(--cc)44 0%,transparent 70%);animation:haloBreath 1.8s ease-in-out infinite alternate}
+.char-shadow{width:clamp(38px,6vw,66px);height:9px;border-radius:50%;margin-top:-3px;background:radial-gradient(ellipse,var(--cc)55 0%,transparent 70%);filter:blur(3px);animation:shadowPulse 1.8s ease-in-out infinite alternate}
+.char-name-tag{font-family:'Bebas Neue',sans-serif;font-size:clamp(.45rem,1vw,.7rem);color:var(--cc);text-shadow:0 0 8px var(--cc);letter-spacing:.2em;margin-top:2px;white-space:nowrap}
+.char-power-ring{position:absolute;top:50%;left:50%;width:clamp(52px,9vw,92px);height:clamp(52px,9vw,92px);transform:translate(-50%,-75%);border-radius:50%;border:1.5px solid var(--cc);opacity:0;animation:ringPulse 1s ease-in-out infinite}
+@keyframes charFloat{from{transform:translateY(0)}to{transform:translateY(-12px)}}
+@keyframes haloBreath{from{opacity:.3;transform:translate(-50%,-70%) scale(.9)}to{opacity:.8;transform:translate(-50%,-70%) scale(1.1)}}
+@keyframes shadowPulse{from{opacity:.4;transform:scaleX(.8)}to{opacity:.8;transform:scaleX(1.2)}}
+@keyframes ringPulse{0%{transform:translate(-50%,-75%) scale(.8);opacity:.8}100%{transform:translate(-50%,-75%) scale(1.5);opacity:0}}
+
+/* ENEMY */
+#enemy-wrap{position:absolute;top:12vh;right:10%;z-index:15;display:flex;flex-direction:column;align-items:center;opacity:0;transition:opacity .6s}
+.enemy-icon{font-size:clamp(2rem,5vw,4.5rem);filter:drop-shadow(0 0 20px #ff000088);animation:enemyShake 0.15s ease-in-out infinite}
+.enemy-name-tag{font-family:'Bebas Neue',sans-serif;font-size:.65rem;color:#ff000099;letter-spacing:.2em;margin-top:4px}
+.enemy-hp-wrap{width:140px;height:8px;background:#ffffff15;border:1px solid #ff0000;border-radius:4px;overflow:hidden;margin-top:5px}
+.enemy-hp-bar{height:100%;width:100%;background:linear-gradient(90deg,#ff0000,#ff4400);box-shadow:0 0 10px #ff0000;border-radius:4px;transition:width 1s ease-out}
+@keyframes enemyShake{0%,100%{transform:translateX(0)}50%{transform:translateX(2px)}}
+.enemy-hit{animation:enemyHitFlash .3s ease-out !important}
+@keyframes enemyHitFlash{0%{filter:drop-shadow(0 0 40px #fff) brightness(3)}100%{filter:drop-shadow(0 0 20px #ff000088)}}
+
+/* DIALOGUE */
+#dialogue{position:fixed;bottom:0;left:0;right:0;z-index:895;pointer-events:none;opacity:0;transition:opacity .25s}
+.dlg-inner{display:flex;align-items:flex-end;gap:0;padding:0 16px 16px;max-width:860px;margin:0 auto}
+.dlg-portrait{width:76px;height:76px;min-width:76px;border-radius:4px 4px 0 0;display:flex;align-items:center;justify-content:center;font-size:2.4rem;position:relative;background:linear-gradient(to top,var(--pc) 0%,#000a 100%);border:2px solid var(--pc);border-bottom:none;box-shadow:0 0 20px var(--pc)88;flex-shrink:0}
+.dlg-box{flex:1;background:linear-gradient(135deg,#000000f5,#0a0020f5);border:1.5px solid var(--pc);border-left:none;padding:12px 18px 12px 14px;position:relative;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%);box-shadow:0 0 30px var(--pc)44,inset 0 0 30px var(--pc)11;min-height:76px;display:flex;flex-direction:column;justify-content:center}
+.dlg-name{font-family:'Bebas Neue',sans-serif;font-size:1rem;color:var(--pc);letter-spacing:.3em;text-shadow:0 0 10px var(--pc);margin-bottom:4px}
+.dlg-text{font-family:'Noto Sans JP',sans-serif;font-size:.78rem;color:#ffffff;line-height:1.65;letter-spacing:.04em;text-shadow:0 1px 4px #000,0 0 8px #000}
+.dlg-corner{position:absolute;top:0;right:0;border-left:14px solid transparent;border-top:14px solid var(--pc);opacity:.5}
+
+/* PHASE TITLE */
+#phase-title{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;z-index:700;pointer-events:none;opacity:0;transition:opacity .4s}
+.ph-kanji{font-size:clamp(2.5rem,10vw,7rem);font-weight:900;text-shadow:0 0 40px currentColor,0 0 80px currentColor;letter-spacing:.05em;line-height:1}
+.ph-romaji{font-family:'Bebas Neue',sans-serif;font-size:clamp(.7rem,2.2vw,1.3rem);letter-spacing:.45em;margin-top:8px;opacity:.8}
+.ph-bar{width:clamp(180px,45vw,460px);height:2px;margin:12px auto 0;background:currentColor;opacity:.4}
+
+/* JUTSU BURST */
+.jutsu-burst{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);font-family:'Bebas Neue',sans-serif;font-size:clamp(2.5rem,10vw,8rem);font-weight:900;letter-spacing:.05em;text-align:center;pointer-events:none;z-index:750;opacity:0;text-shadow:0 0 60px currentColor,0 0 120px currentColor}
+
+/* POWER HUD */
+#power-hud{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:600;opacity:0;transition:opacity .5s;display:flex;gap:8px}
+.phud-item{display:flex;flex-direction:column;align-items:center;gap:3px}
+.phud-icon{font-size:1.1rem;filter:drop-shadow(0 0 8px var(--pc))}
+.phud-bar-wrap{width:clamp(46px,8vw,84px);height:7px;background:#ffffff15;border:1px solid var(--pc);border-radius:4px;overflow:hidden}
+.phud-bar{height:100%;width:0%;background:var(--pc);box-shadow:0 0 10px var(--pc);border-radius:4px;transition:width 1.5s cubic-bezier(.16,1,.3,1)}
+.phud-name{font-family:'Bebas Neue',sans-serif;font-size:.5rem;color:var(--pc);letter-spacing:.1em;white-space:nowrap}
+
+/* COMBO */
+#combo-hit{position:fixed;top:50%;right:24px;transform:translateY(-50%);z-index:600;text-align:right;opacity:0}
+.combo-num{font-family:'Bebas Neue',sans-serif;font-size:clamp(3rem,7vw,5.5rem);background:linear-gradient(135deg,#ffd000,#ff6600);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 15px #ffd00099);line-height:1}
+.combo-label{font-family:'Noto Sans JP',sans-serif;font-size:.5rem;color:#ffd00077;letter-spacing:.4em}
+
+/* ULTIMATE NAME */
+#ult-name{position:fixed;bottom:26vh;left:50%;transform:translateX(-50%);z-index:600;opacity:0;text-align:center;pointer-events:none;white-space:nowrap;transition:opacity 1s}
+.ult-kanji{font-size:clamp(1.4rem,5.5vw,4rem);background:linear-gradient(90deg,#ff1500,#ff6600,#ffd000,#ff0066,#bb00ff,#00b4ff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 20px #ff6600);animation:ultRainbow 1s linear infinite;letter-spacing:.08em}
+.ult-en{font-family:'Bebas Neue',sans-serif;font-size:clamp(.6rem,1.8vw,1.1rem);color:#ffffffaa;letter-spacing:.5em;margin-top:5px}
+@keyframes ultRainbow{0%{filter:drop-shadow(0 0 20px #ff6600) hue-rotate(0)}100%{filter:drop-shadow(0 0 40px #ff6600) hue-rotate(360deg)}}
+
+/* SUSANOO OVERLAY */
+#susanoo-overlay{position:fixed;inset:0;z-index:50;pointer-events:none;opacity:0;transition:opacity 1s}
+.susanoo-ring{position:absolute;border-radius:50%;border:3px solid;animation:susanooSpin linear infinite}
+@keyframes susanooSpin{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes susanooSpinR{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(-360deg)}}
+
+/* FLASH */
+#flash{position:fixed;inset:0;z-index:890;pointer-events:none;opacity:0}
+#color-wash{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0}
+
+/* FX CANVAS */
+#fx{position:fixed;inset:0;z-index:10;pointer-events:none}
+
+/* END */
+.restart-btn{margin-top:24px;padding:10px 36px;background:transparent;border:2px solid #ffd000;color:#ffd000;font-family:'Cinzel Decorative',serif;font-size:.85rem;cursor:pointer !important;letter-spacing:.2em;transition:all .3s;pointer-events:all}
+.restart-btn:hover{color:#fff;border-color:#ff6600;box-shadow:0 0 20px #ff330066}
+#end-screen{position:fixed;inset:0;z-index:950;background:radial-gradient(ellipse at 50% 40%,#0a0020 0%,#000 80%);display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 2.5s ease-in}
+.end-main{font-size:clamp(1.8rem,7vw,5rem);background:linear-gradient(135deg,#ffd000,#ff6600,#ff1500);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 40px #ffd00066);text-align:center;letter-spacing:.05em;line-height:1.1;animation:endGlowPulse 2s ease-in-out infinite}
+@keyframes endGlowPulse{0%,100%{filter:drop-shadow(0 0 20px #ffd00044) drop-shadow(0 0 40px #ff660033)}50%{filter:drop-shadow(0 0 60px #ffd000cc) drop-shadow(0 0 100px #ff6600aa) drop-shadow(0 0 140px #ff000066)}}
+.end-hearts{font-size:clamp(1rem,3vw,2rem);margin-top:14px;letter-spacing:.3em}
+.end-quote{font-family:'Noto Sans JP',sans-serif;font-size:clamp(.65rem,1.8vw,1rem);color:#ffffffcc;margin-top:18px;text-align:center;font-style:italic;letter-spacing:.05em;text-shadow:0 0 20px #ffffff44;line-height:1.9;max-width:560px;padding:0 20px}
+.end-sigs{display:flex;gap:14px;margin-top:26px;flex-wrap:wrap;justify-content:center}
+.end-sig{font-family:'Bebas Neue',sans-serif;font-size:.8rem;padding:5px 16px;border:1px solid;border-radius:2px;letter-spacing:.2em}
+/* RINNEGAN GLOW */
+@keyframes rinneganPulse{0%,100%{filter:drop-shadow(0 0 8px #8800ee) drop-shadow(0 0 20px #440077)}50%{filter:drop-shadow(0 0 25px #bb00ff) drop-shadow(0 0 50px #8800ee) brightness(1.4)}}
+#cs-sasuke.active-turn .char-icon{animation:charFloat 3s ease-in-out infinite alternate, rinneganPulse 1.2s ease-in-out infinite !important}
+
+/* CURSOR CHAKRA */
+#chakra-cursor{position:fixed;top:0;left:0;z-index:9999;pointer-events:none;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle,#fff 0%,#bb00ff 50%,transparent 100%);box-shadow:0 0 10px #bb00ff,0 0 20px #8800ee;transform:translate(-50%,-50%);transition:background .2s}
+
+/* RESPONSIVIDADE MOBILE */
+@media(max-width:600px){
+  #chars-wrap{gap:3px}
+  .char-sprite{width:clamp(44px,13vw,72px)}
+  .char-icon{font-size:clamp(1.4rem,5vw,2.2rem)}
+  #power-hud{gap:4px;flex-wrap:wrap;justify-content:center;top:6px}
+  .phud-bar-wrap{width:clamp(36px,11vw,60px)}
+  #combo-hit{right:8px}
+  .combo-num{font-size:clamp(2rem,9vw,4rem)}
+  .end-quote{font-size:clamp(.55rem,3vw,.85rem);padding:0 12px}
+  .dlg-inner{padding:0 8px 10px}
+  .dlg-text{font-size:.7rem}
+  .dlg-portrait{width:54px;height:54px;min-width:54px;font-size:1.8rem}
+}
+</style>
+</head>
+<body>
+<!-- SOM DE IMPACTO (item 3) -->
+<audio id="impact-sound" preload="auto">
+  <source src="impact.mp3" type="audio/mpeg">
+</audio>
+
+<!-- CURSOR CHAKRA (item 5) -->
+<div id="chakra-cursor"></div>
+
+<canvas id="bg-canvas"></canvas>
+<canvas id="fx"></canvas>
+<div class="scanlines"></div>
+<div class="vignette"></div>
+<div id="flash"></div>
+<div id="color-wash"></div>
+<div id="susanoo-overlay"></div>
+
+<!-- TITLE -->
+<div id="title-screen">
+  <div class="title-logo">混沌輪廻爆<br>KONTON RINNE BAKU</div>
+  <div class="title-en">The Ultimate Jutsu · Cinco Irmãos</div>
+  <div class="title-tagline">Quando os irmãos Uchiha e os lendários Jinchūriki unem chakras sob os Seis Caminhos<br>A realidade não sobrevive.</div>
+  <div class="tag-chars">
+    <span class="tag-char" style="color:#ff1500;border-color:#ff1500">🔥 Eduardo</span>
+    <span class="tag-char" style="color:#00b4ff;border-color:#00b4ff">❄️ Guilherme</span>
+    <span class="tag-char" style="color:#ffd000;border-color:#ffd000">⚡ Leonardo</span>
+    <span class="tag-char" style="color:#ff7300;border-color:#ff7300">🌀 Naruto</span>
+    <span class="tag-char" style="color:#8800ee;border-color:#8800ee">🌑 Sasuke</span>
+  </div>
+  <button class="start-btn" onclick="startAll()">▶ EXECUTAR JUTSU FINAL</button>
+</div>
+
+<!-- SCENE -->
+<div id="scene">
+  <div id="shake-wrap">
+    <div class="ground"></div>
+    <div class="ground-line"></div>
+
+    <!-- ENEMY -->
+    <div id="enemy-wrap">
+      <div class="enemy-icon" id="enemy-icon">💀</div>
+      <div class="enemy-name-tag">OPONENTE</div>
+      <div class="enemy-hp-wrap"><div class="enemy-hp-bar" id="enemy-hp"></div></div>
+    </div>
+
+    <div id="chars-wrap">
+      <div class="char-sprite" id="cs-sasuke" style="--cc:#8800ee">
+        <div class="char-power-ring"></div><div class="char-halo"></div>
+        <div class="char-icon">🌑</div><div class="char-shadow"></div>
+        <div class="char-name-tag">Sasuke</div>
+      </div>
+      <div class="char-sprite" id="cs-guilherme" style="--cc:#00b4ff">
+        <div class="char-power-ring"></div><div class="char-halo"></div>
+        <div class="char-icon">❄️</div><div class="char-shadow"></div>
+        <div class="char-name-tag">Guilherme</div>
+      </div>
+      <div class="char-sprite" id="cs-eduardo" style="--cc:#ff1500">
+        <div class="char-power-ring"></div><div class="char-halo"></div>
+        <div class="char-icon">🔥</div><div class="char-shadow"></div>
+        <div class="char-name-tag">Eduardo</div>
+      </div>
+      <div class="char-sprite" id="cs-naruto" style="--cc:#ff7300">
+        <div class="char-power-ring"></div><div class="char-halo"></div>
+        <div class="char-icon">🌀</div><div class="char-shadow"></div>
+        <div class="char-name-tag">Naruto</div>
+      </div>
+      <div class="char-sprite" id="cs-leonardo" style="--cc:#ffd000">
+        <div class="char-power-ring"></div><div class="char-halo"></div>
+        <div class="char-icon">⚡</div><div class="char-shadow"></div>
+        <div class="char-name-tag">Leonardo</div>
+      </div>
+    </div>
+    <div id="phase-title">
+      <div class="ph-kanji" id="ph-kanji"></div>
+      <div class="ph-romaji" id="ph-romaji"></div>
+      <div class="ph-bar"></div>
+    </div>
+    <div class="jutsu-burst" id="jutsu-burst"></div>
+  </div>
+</div>
+
+<!-- DIALOGUE -->
+<div id="dialogue">
+  <div class="dlg-inner">
+    <div class="dlg-portrait" id="dlg-portrait" style="--pc:#ff1500"><span id="dlg-icon">🔥</span></div>
+    <div class="dlg-box" id="dlg-box" style="--pc:#ff1500">
+      <div class="dlg-corner"></div>
+      <div class="dlg-name" id="dlg-name">EDUARDO</div>
+      <div class="dlg-text" id="dlg-text"></div>
+    </div>
+  </div>
+</div>
+
+<!-- HUD -->
+<div id="power-hud">
+  <div class="phud-item"><div class="phud-icon" style="--pc:#ff1500">🔥</div><div class="phud-bar-wrap" style="--pc:#ff1500"><div class="phud-bar" id="pb-e" style="--pc:#ff1500"></div></div><div class="phud-name" style="--pc:#ff1500">Eduardo</div></div>
+  <div class="phud-item"><div class="phud-icon" style="--pc:#00b4ff">❄️</div><div class="phud-bar-wrap" style="--pc:#00b4ff"><div class="phud-bar" id="pb-g" style="--pc:#00b4ff"></div></div><div class="phud-name" style="--pc:#00b4ff">Guilherme</div></div>
+  <div class="phud-item"><div class="phud-icon" style="--pc:#ffd000">⚡</div><div class="phud-bar-wrap" style="--pc:#ffd000"><div class="phud-bar" id="pb-l" style="--pc:#ffd000"></div></div><div class="phud-name" style="--pc:#ffd000">Leonardo</div></div>
+  <div class="phud-item"><div class="phud-icon" style="--pc:#ff7300">🌀</div><div class="phud-bar-wrap" style="--pc:#ff7300"><div class="phud-bar" id="pb-n" style="--pc:#ff7300"></div></div><div class="phud-name" style="--pc:#ff7300">Naruto</div></div>
+  <div class="phud-item"><div class="phud-icon" style="--pc:#8800ee">🌑</div><div class="phud-bar-wrap" style="--pc:#8800ee"><div class="phud-bar" id="pb-s" style="--pc:#8800ee"></div></div><div class="phud-name" style="--pc:#8800ee">Sasuke</div></div>
+</div>
+
+<div id="combo-hit"><div class="combo-num" id="combo-num">0</div><div class="combo-label">COMBO HIT</div></div>
+
+<div id="ult-name">
+  <div class="ult-kanji">混沌輪廻爆</div>
+  <div class="ult-en">KONTON RINNE BAKU · EXPLOSION OF CHAOTIC SAMSARA</div>
+</div>
+
+<div id="end-screen">
+  <div class="end-main">混沌輪廻爆<br>OBLITERADO</div>
+  <div class="end-hearts">🔥❄️⚡🌀🌑</div>
+  <div class="end-quote" id="end-quote"></div>
+  <div class="end-sigs">
+    <span class="end-sig" style="color:#ff1500;border-color:#ff1500">Eduardo Uchiha</span>
+    <span class="end-sig" style="color:#00b4ff;border-color:#00b4ff">Guilherme Uchiha</span>
+    <span class="end-sig" style="color:#ffd000;border-color:#ffd000">Leonardo Uchiha</span>
+    <span class="end-sig" style="color:#ff7300;border-color:#ff7300">Naruto Uzumaki</span>
+    <span class="end-sig" style="color:#8800ee;border-color:#8800ee">Sasuke Uchiha</span>
+  </div>
+  <button class="restart-btn" onclick="location.reload()">↺ REPETIR JUTSU FINAL</button>
+</div>
+
+<script>
+const W=()=>window.innerWidth, H=()=>window.innerHeight;
+const bgC=document.getElementById('bg-canvas');
+const fxC=document.getElementById('fx');
+const bgX=bgC.getContext('2d');
+const fxX=fxC.getContext('2d');
+function resize(){bgC.width=fxC.width=W();bgC.height=fxC.height=H();}
+resize();window.addEventListener('resize',resize);
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const $=id=>document.getElementById(id);
+
+// ── ITEM 3: SOM DE IMPACTO ──
+function playImpact(){
+  const s=$('impact-sound');
+  if(s){s.currentTime=0;s.play().catch(()=>{});}
+}
+
+// ── ITEM 5: CURSOR DE CHAKRA (partículas ao mover o mouse) ──
+const cursor=$('chakra-cursor');
+const CHAKRA_PARTS=[];
+const CHAKRA_COLORS=['#bb00ff','#ff1500','#00b4ff','#ffd000','#ff7300','#8800ee','#fff'];
+document.addEventListener('mousemove',e=>{
+  cursor.style.left=e.clientX+'px';
+  cursor.style.top=e.clientY+'px';
+  // troca cor do cursor pelo último personagem ativo
+  if(Math.random()>.4){
+    CHAKRA_PARTS.push({
+      x:e.clientX,y:e.clientY,
+      vx:(Math.random()-.5)*2.5,vy:(Math.random()-.5)*2.5,
+      col:CHAKRA_COLORS[~~(Math.random()*CHAKRA_COLORS.length)],
+      r:Math.random()*3+1,life:1,decay:.04
+    });
+  }
+});
+// Renderiza partículas do cursor no fxC
+function renderChakraCursor(){
+  for(let i=CHAKRA_PARTS.length-1;i>=0;i--){
+    const p=CHAKRA_PARTS[i];p.x+=p.vx;p.y+=p.vy;p.life-=p.decay;
+    if(p.life<=0){CHAKRA_PARTS.splice(i,1);continue;}
+    fxX.save();fxX.globalAlpha=p.life*.7;fxX.fillStyle=p.col;fxX.shadowColor=p.col;fxX.shadowBlur=p.r*4;
+    fxX.beginPath();fxX.arc(p.x,p.y,p.r*p.life,0,Math.PI*2);fxX.fill();fxX.restore();
+  }
+}
+
+// ── ITEM 4: SLOW MOTION / FREEZE FRAME ──
+function slowMotion(dur=1200){
+  // Aplica blur só nos canvas e scene, não no dialogue
+  const targets=[bgC,fxC,$('scene'),$('susanoo-overlay')];
+  targets.forEach(el=>{if(el){el.style.transition=`filter ${dur/2000}s ease`;el.style.filter='blur(2px) brightness(1.3)';}});
+  document.body.style.transform='scale(1.02)';
+  document.body.style.transformOrigin='center center';
+  setTimeout(()=>{
+    targets.forEach(el=>{if(el){el.style.filter='';}});
+    document.body.style.transform='';
+  },dur);
+}
+
+// ── ITEM 7: LIMITE DE PARTÍCULAS ──
+const MAX_PARTS=600;
+function spawnPartsSafe(x,y,n,cols,spd=6,gravity=.06){
+  const allowed=Math.min(n,MAX_PARTS-PARTS.length);
+  if(allowed>0) spawnParts(x,y,allowed,cols,spd,gravity);
+}
+
+// Stars
+const STARS=Array.from({length:220},()=>({
+  x:Math.random()*W(),y:Math.random()*H(),
+  r:Math.random()*1.5+.3,a:Math.random(),sp:Math.random()*.025+.005
+}));
+
+const PARTS=[], RINGS=[], BOLTS=[], SHOCKS=[], ORBS=[];
+let bgActive=false, bgColor='#ff1500', bgPulse=0;
+let enemyHP=100;
+
+function setEnemyHP(val,dur=900){
+  enemyHP=Math.max(0,val);
+  $('enemy-hp').style.transition=`width ${dur/1000}s ease-out`;
+  $('enemy-hp').style.width=enemyHP+'%';
+  // hit flash
+  const ei=$('enemy-icon');
+  ei.style.filter='drop-shadow(0 0 50px #fff) brightness(4)';
+  setTimeout(()=>ei.style.filter='drop-shadow(0 0 20px #ff000088)',350);
+}
+
+function spawnParts(x,y,n,cols,spd=6,gravity=.06){
+  for(let i=0;i<n;i++){
+    const a=Math.random()*Math.PI*2, s=(Math.random()*.8+.4)*spd;
+    PARTS.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,col:cols[~~(Math.random()*cols.length)],r:Math.random()*4+2,life:1,decay:Math.random()*.02+.012,gravity});
+  }
+}
+function spawnRing(x,y,col,spd=4,maxR=300){RINGS.push({x,y,r:10,maxR,spd,col,a:1});}
+function spawnBolt(x1,y1,x2,y2,col,life=.3){
+  const pts=[{x:x1,y:y1}];
+  for(let i=1;i<12;i++){const t=i/12;pts.push({x:x1+(x2-x1)*t+(Math.random()-.5)*90,y:y1+(y2-y1)*t+(Math.random()-.5)*45});}
+  pts.push({x:x2,y:y2});
+  BOLTS.push({pts,col,life,maxLife:life});
+}
+function spawnShock(x,y,col,maxR=400){SHOCKS.push({x,y,r:0,maxR,col,a:.9,spd:22});}
+function spawnOrb(x,y,tx,ty,col,r=10){
+  const dx=tx-x,dy=ty-y,d=Math.hypot(dx,dy);
+  ORBS.push({x,y,tx,ty,col,r,vx:dx/d*9,vy:dy/d*9,life:1});
+}
+
+function doShake(amt,dur=400){
+  const el=$('shake-wrap'), start=Date.now();
+  const iv=setInterval(()=>{
+    const t=Date.now()-start;
+    if(t>dur){el.style.transform='';clearInterval(iv);return;}
+    const d=1-t/dur;
+    el.style.transform=`translate(${(Math.random()-.5)*amt*d*2}px,${(Math.random()-.5)*amt*d}px)`;
+  },16);
+}
+function doFlash(col='#fff',dur=200,alpha=.85){
+  const f=$('flash');f.style.background=col;f.style.transition='none';f.style.opacity=alpha;
+  setTimeout(()=>{f.style.transition=`opacity ${dur/1000}s ease`;f.style.opacity=0;},60);
+}
+function colorWash(col,alpha=.25,dur=700){
+  const c=$('color-wash');c.style.background=col;c.style.transition='none';c.style.opacity=alpha;
+  setTimeout(()=>{c.style.transition=`opacity ${dur/1000}s ease`;c.style.opacity=0;},100);
+}
+
+function setActiveTurn(id){
+  document.querySelectorAll('.char-sprite').forEach(s=>s.classList.remove('active-turn'));
+  if(id) document.getElementById(id)?.classList.add('active-turn');
+}
+
+// BG loop
+function renderBg(){
+  bgX.clearRect(0,0,bgC.width,bgC.height);
+  const g=bgX.createRadialGradient(W()/2,H()/2,50,W()/2,H()/2,Math.max(W(),H())*.85);
+  g.addColorStop(0,'#12003a');g.addColorStop(1,'#000');
+  bgX.fillStyle=g;bgX.fillRect(0,0,W(),H());
+  bgPulse+=.008;
+  STARS.forEach(s=>{
+    s.a+=s.sp;
+    bgX.save();bgX.globalAlpha=.2+Math.abs(Math.sin(s.a))*.8;
+    bgX.fillStyle='#fff';bgX.shadowColor='#aaf';bgX.shadowBlur=4;
+    bgX.beginPath();bgX.arc(s.x,s.y,s.r,0,Math.PI*2);bgX.fill();bgX.restore();
+  });
+  if(bgActive){
+    const a=.2+Math.sin(bgPulse*3)*.1;
+    const rg=bgX.createRadialGradient(W()/2,H(),0,W()/2,H(),W()*.55);
+    rg.addColorStop(0,bgColor+'55');rg.addColorStop(1,'transparent');
+    bgX.save();bgX.globalAlpha=a;bgX.fillStyle=rg;bgX.fillRect(0,0,W(),H());bgX.restore();
+  }
+  requestAnimationFrame(renderBg);
+}
+renderBg();
+
+// FX loop
+function renderFx(){
+  fxX.clearRect(0,0,fxC.width,fxC.height);
+  for(let i=PARTS.length-1;i>=0;i--){
+    const p=PARTS[i];p.x+=p.vx;p.y+=p.vy;p.vy+=p.gravity;p.vx*=.97;p.life-=p.decay;
+    if(p.life<=0){PARTS.splice(i,1);continue;}
+    fxX.save();fxX.globalAlpha=p.life;fxX.fillStyle=p.col;fxX.shadowColor=p.col;fxX.shadowBlur=p.r*3;
+    fxX.beginPath();fxX.arc(p.x,p.y,p.r*Math.max(p.life,.1),0,Math.PI*2);fxX.fill();fxX.restore();
+  }
+  for(let i=RINGS.length-1;i>=0;i--){
+    const r=RINGS[i];r.r+=r.spd;r.a=1-r.r/r.maxR;
+    if(r.r>=r.maxR){RINGS.splice(i,1);continue;}
+    fxX.save();fxX.globalAlpha=r.a*.65;fxX.strokeStyle=r.col;fxX.lineWidth=2.5;fxX.shadowColor=r.col;fxX.shadowBlur=14;
+    fxX.beginPath();fxX.arc(r.x,r.y,r.r,0,Math.PI*2);fxX.stroke();fxX.restore();
+  }
+  for(let i=SHOCKS.length-1;i>=0;i--){
+    const s=SHOCKS[i];s.r+=s.spd;s.a=.85*(1-s.r/s.maxR);
+    if(s.r>=s.maxR){SHOCKS.splice(i,1);continue;}
+    fxX.save();fxX.globalAlpha=s.a;fxX.strokeStyle=s.col;fxX.lineWidth=6*(1-s.r/s.maxR)+1;fxX.shadowColor=s.col;fxX.shadowBlur=30;
+    fxX.beginPath();fxX.arc(s.x,s.y,s.r,0,Math.PI*2);fxX.stroke();fxX.restore();
+  }
+  for(let i=BOLTS.length-1;i>=0;i--){
+    const b=BOLTS[i];b.life-=.025;
+    if(b.life<=0){BOLTS.splice(i,1);continue;}
+    fxX.save();fxX.globalAlpha=b.life/b.maxLife;fxX.strokeStyle=b.col;fxX.lineWidth=1.5+Math.random()*2;fxX.shadowColor=b.col;fxX.shadowBlur=18;
+    fxX.beginPath();b.pts.forEach((p,j)=>j===0?fxX.moveTo(p.x,p.y):fxX.lineTo(p.x,p.y));fxX.stroke();fxX.restore();
+  }
+  for(let i=ORBS.length-1;i>=0;i--){
+    const o=ORBS[i];o.x+=o.vx;o.y+=o.vy;o.life-=.02;
+    if(o.life<=0||Math.hypot(o.x-o.tx,o.y-o.ty)<15){ORBS.splice(i,1);continue;}
+    fxX.save();fxX.globalAlpha=o.life;
+    const rg=fxX.createRadialGradient(o.x,o.y,0,o.x,o.y,o.r);
+    rg.addColorStop(0,'#fff');rg.addColorStop(.5,o.col);rg.addColorStop(1,'transparent');
+    fxX.fillStyle=rg;fxX.shadowColor=o.col;fxX.shadowBlur=o.r*4;
+    fxX.beginPath();fxX.arc(o.x,o.y,o.r,0,Math.PI*2);fxX.fill();fxX.restore();
+  }
+  // ITEM 5: partículas do cursor chakra
+  renderChakraCursor();
+  requestAnimationFrame(renderFx);
+}
+renderFx();
+
+// DIALOGUE
+const dlg=$('dialogue'), dlgName=$('dlg-name'), dlgText=$('dlg-text');
+const dlgIcon=$('dlg-icon'), dlgPortrait=$('dlg-portrait'), dlgBox=$('dlg-box');
+async function showDlg(icon,name,color,text,dur=2800){
+  dlgIcon.textContent=icon;dlgName.textContent=name;dlgText.textContent='';
+  dlgPortrait.style.setProperty('--pc',color);dlgBox.style.setProperty('--pc',color);
+  dlg.style.transition='opacity .4s ease';
+  dlg.style.opacity='1';
+  for(let i=0;i<text.length;i++){dlgText.textContent+=text[i];await wait(20);}
+  await wait(dur);
+  dlg.style.transition='opacity .5s ease';
+  dlg.style.opacity='0';await wait(500);
+}
+
+// PHASE TITLE
+const phKanji=$('ph-kanji'), phRomaji=$('ph-romaji'), phTitle=$('phase-title');
+async function showPhase(kanji,romaji,col,dur=1800){
+  phKanji.textContent=kanji;phKanji.style.color=col;
+  phTitle.querySelector('.ph-bar').style.background=col;
+  phRomaji.textContent=romaji;phRomaji.style.color=col;
+  phTitle.style.opacity='1';doFlash(col+'22',300);
+  await wait(dur);phTitle.style.opacity='0';await wait(350);
+}
+
+// JUTSU BURST
+async function showBurst(text,col,dur=850){
+  const b=$('jutsu-burst');
+  b.textContent=text;b.style.color=col;b.style.transition='none';b.style.opacity='1';b.style.transform='translate(-50%,-50%) scale(1.5)';
+  await wait(40);b.style.transition='all .35s ease-out';b.style.transform='translate(-50%,-50%) scale(1)';
+  doFlash(col+'55',200);doShake(18,350);
+  await wait(dur);b.style.transition='opacity .3s';b.style.opacity='0';await wait(300);
+}
+
+// COMBO
+let comboVal=0;
+function bumpCombo(target){
+  const el=$('combo-num'),start=comboVal;let f=0;
+  const iv=setInterval(()=>{f++;comboVal=~~(start+(target-start)*f/40);el.textContent=comboVal;if(f>=40){clearInterval(iv);comboVal=target;}},16);
+}
+
+function charPos(id){
+  const el=document.getElementById(id);
+  if(!el)return{x:W()/2,y:H()*.75};
+  const r=el.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2};
+}
+function enemyPos(){
+  const el=$('enemy-wrap');
+  if(!el)return{x:W()*.8,y:H()*.2};
+  const r=el.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2};
+}
+
+const IVS=[];
+function keepFiring(fn,ms){const iv=setInterval(fn,ms);IVS.push(iv);return iv;}
+function stopAll(){IVS.forEach(clearInterval);IVS.length=0;}
+
+// ══════════════════════════════════════════
+//  SUSANOO BIJUU — cria os anéis de chakra
+// ══════════════════════════════════════════
+function buildSusanoo(){
+  const ovl=$('susanoo-overlay');
+  ovl.innerHTML='';
+  const cx=W()/2, cy=H()/2;
+  const rings=[
+    {r:Math.min(W(),H())*.48,col:'#ff1500',dur:6,thick:8},
+    {r:Math.min(W(),H())*.41,col:'#00b4ff',dur:4.5,thick:6},
+    {r:Math.min(W(),H())*.34,col:'#ffd000',dur:3.5,thick:6},
+    {r:Math.min(W(),H())*.27,col:'#ff7300',dur:5,thick:5},
+    {r:Math.min(W(),H())*.20,col:'#8800ee',dur:2.8,thick:5},
+    {r:Math.min(W(),H())*.13,col:'#ffffff',dur:2,thick:4},
+  ];
+  rings.forEach((rg,i)=>{
+    const d=document.createElement('div');
+    d.className='susanoo-ring';
+    d.style.cssText=`
+      width:${rg.r*2}px;height:${rg.r*2}px;
+      left:${cx}px;top:${cy}px;
+      border-color:${rg.col};border-width:${rg.thick}px;
+      box-shadow:0 0 30px ${rg.col},inset 0 0 20px ${rg.col}55;
+      animation-name:${i%2===0?'susanooSpin':'susanooSpinR'};
+      animation-duration:${rg.dur}s;
+      opacity:.9;
+    `;
+    ovl.appendChild(d);
+  });
+  ovl.style.opacity='1';
+}
+function hideSusanoo(){$('susanoo-overlay').style.opacity='0';}
+
+// ══════════════════════════════════════════
+//  MAIN SEQUENCE
+// ══════════════════════════════════════════
+async function startAll(){
+  $('title-screen').style.opacity='0';
+  await wait(900);$('title-screen').style.display='none';
+
+  let cx=W()/2;
+  $('power-hud').style.opacity='1';
+  $('combo-hit').style.opacity='1';
+  $('chars-wrap').style.opacity='1';
+  $('enemy-wrap').style.opacity='1';
+
+  const IDS=['cs-sasuke','cs-guilherme','cs-eduardo','cs-naruto','cs-leonardo'];
+  const COLS=['#8800ee','#00b4ff','#ff1500','#ff7300','#ffd000'];
+
+  // Char entry
+  for(let i=0;i<IDS.length;i++){
+    await wait(160);
+    document.getElementById(IDS[i]).classList.add('visible');
+    const p=charPos(IDS[i]);
+    spawnParts(p.x,p.y,18,['#fff',COLS[i]],5,-.08);
+    doFlash(COLS[i]+'22',120);
+  }
+  await wait(600);
+  ['pb-e','pb-g','pb-l','pb-n','pb-s'].forEach((id,i)=>{setTimeout(()=>{$(id).style.width='100%';},i*200);});
+  await wait(1400);
+  bgActive=true;
+
+  // Ambient low lightning
+  const ambIv=keepFiring(()=>{
+    const a=IDS[~~(Math.random()*5)], b=IDS[~~(Math.random()*5)];
+    const pa=charPos(a), pb2=charPos(b);
+    spawnBolt(pa.x,pa.y,pb2.x,pb2.y,COLS[~~(Math.random()*5)],.12);
+  },150);
+
+  // ─── PRÉ-BATTLE — curto, direto ───
+  await showDlg('🔥','EDUARDO','#ff1500','Formação. Sasuke — espada. Guilherme — gela o campo. Eu fecho pelo centro. Naruto, Leo: carregam o Rasengan. AGORA.',1800);
+  doShake(6,300); colorWash('#ff1500',.15,400);
+  document.querySelectorAll('.char-power-ring').forEach(r=>r.style.opacity='1');
+
+  // ─── PHASE 1 — COMBO EM SINCRONIA ───
+  await showPhase('連撃同調','RENGEKI DŌCHŌ — COMBO EM SINCRONIA','#ff4400',1400);
+  bgColor='#ff2200'; doShake(14,600); doFlash('#ff220044',300);
+
+  const CPOS=IDS.map(charPos);
+  const EP=enemyPos();
+
+  // ══════════════════════════════════════════
+  // BEAT 1 — GUILHERME congela o campo (todos veem)
+  // ══════════════════════════════════════════
+  setActiveTurn('cs-guilherme');
+  bgColor='#004466';
+  // Guilherme dispara cristais de gelo em leque para o inimigo
+  for(let i=0;i<6;i++) setTimeout(()=>{
+    const angle=(i-2.5)*0.18;
+    const tx=EP.x+Math.sin(angle)*60, ty=EP.y+Math.cos(angle)*20;
+    spawnOrb(CPOS[1].x,CPOS[1].y,tx,ty,'#a0f0ff',10);
+    spawnOrb(CPOS[1].x,CPOS[1].y,tx,ty,'#00b4ff',7);
+  },i*60);
+  for(let i=0;i<5;i++) spawnRing(CPOS[1].x,CPOS[1].y,'#00b4ff',5+i*2,260+i*60);
+  spawnParts(CPOS[1].x,CPOS[1].y,50,['#00b4ff','#a0f0ff','#fff'],10,.02);
+  await wait(420);
+  // impacto do gelo no inimigo
+  playImpact();
+  spawnShock(EP.x,EP.y,'#a0f0ff',240); spawnShock(EP.x,EP.y,'#00b4ff',180);
+  spawnParts(EP.x,EP.y,60,['#a0f0ff','#00b4ff','#fff'],10,.04);
+  doFlash('#00b4ff33',200); doShake(14,300);
+  setEnemyHP(82);
+  await showBurst('氷結!!','#a0f0ff',500);
+  bumpCombo(12); await wait(150);
+
+  // ══════════════════════════════════════════
+  // BEAT 2 — SASUKE corre pela abertura e ataca com Chidori na lâmina
+  //          Eduardo avança junto na diagonal oposta
+  // ══════════════════════════════════════════
+  setActiveTurn('cs-sasuke');
+  // Eduardo e Sasuke convergem — raios cruzados pro inimigo
+  bgColor='#330055';
+  // Sasuke — Chidori na espada: série de relâmpagos roxos densos
+  for(let i=0;i<8;i++) setTimeout(()=>{
+    spawnBolt(CPOS[0].x,CPOS[0].y,EP.x+(Math.random()-.5)*40,EP.y+(Math.random()-.5)*30,'#8800ee',.5);
+    spawnBolt(CPOS[0].x,CPOS[0].y,EP.x+(Math.random()-.5)*30,EP.y+(Math.random()-.5)*20,'#bb00ff',.4);
+  },i*45);
+  // Eduardo avança com golpe de espada de fogo — raios vermelhos cruzando
+  for(let i=0;i<6;i++) setTimeout(()=>{
+    spawnBolt(CPOS[2].x,CPOS[2].y,EP.x+(Math.random()-.5)*50,EP.y+(Math.random()-.5)*30,'#ff1500',.5);
+    spawnOrb(CPOS[2].x,CPOS[2].y,EP.x,EP.y,'#ff4400',9);
+  },i*55);
+  spawnParts(CPOS[0].x,CPOS[0].y,40,['#8800ee','#bb00ff','#fff'],11,.02);
+  spawnParts(CPOS[2].x,CPOS[2].y,40,['#ff1500','#ff6600','#fff'],11,.02);
+  colorWash('#8800ee',.2,400); doShake(18,400);
+  await wait(480);
+  // impacto duplo simultâneo
+  playImpact();
+  spawnShock(EP.x,EP.y,'#8800ee',300); spawnShock(EP.x,EP.y,'#ff1500',260);
+  spawnParts(EP.x,EP.y,80,['#8800ee','#ff1500','#bb00ff','#ff4400','#fff'],13,.04);
+  doFlash('#aa00ff44',250); doShake(22,450);
+  setEnemyHP(62);
+  await showBurst('千鳥刃 + 炎剣!!','#cc44ff',600);
+  bumpCombo(38); await wait(120);
+
+  // ══════════════════════════════════════════
+  // BEAT 3 — GUILHERME + SASUKE + EDUARDO — TRIPLE BLADE COMBO
+  //          Os três atacam em sequência ultra-rápida, < 1s cada
+  // ══════════════════════════════════════════
+  // Guilherme — lança de gelo
+  setActiveTurn('cs-guilherme');
+  for(let i=0;i<5;i++) setTimeout(()=>spawnOrb(CPOS[1].x,CPOS[1].y,EP.x,EP.y,'#00b4ff',8),i*40);
+  spawnParts(CPOS[1].x,CPOS[1].y,30,['#a0f0ff','#fff'],9,.02);
+  await wait(280);
+  spawnShock(EP.x,EP.y,'#00b4ff',200); doShake(12,200); playImpact();
+  spawnParts(EP.x,EP.y,35,['#a0f0ff','#00b4ff'],9,.04);
+  setEnemyHP(55); bumpCombo(52); await wait(80);
+
+  // Eduardo — slash de fogo
+  setActiveTurn('cs-eduardo');
+  for(let i=0;i<6;i++) setTimeout(()=>spawnBolt(CPOS[2].x,CPOS[2].y,EP.x,EP.y,'#ff2200',.45),i*35);
+  spawnParts(CPOS[2].x,CPOS[2].y,35,['#ff1500','#ffd000','#fff'],11,.02);
+  await wait(280);
+  spawnShock(EP.x,EP.y,'#ff1500',220); doShake(14,200); playImpact();
+  spawnParts(EP.x,EP.y,40,['#ff1500','#ff6600','#ffd000'],10,.04);
+  doFlash('#ff150033',150);
+  setEnemyHP(47); bumpCombo(71); await wait(80);
+
+  // Sasuke — Amaterasu final da sequência
+  setActiveTurn('cs-sasuke');
+  for(let i=0;i<7;i++) setTimeout(()=>spawnBolt(CPOS[0].x,CPOS[0].y,EP.x,EP.y,'#8800ee',.55),i*30);
+  spawnParts(CPOS[0].x,CPOS[0].y,40,['#8800ee','#bb00ff','#fff'],13,.02);
+  await wait(280);
+  spawnShock(EP.x,EP.y,'#8800ee',260); doShake(18,250); playImpact(); slowMotion(700);
+  spawnParts(EP.x,EP.y,55,['#8800ee','#bb00ff','#fff'],12,.04);
+  doFlash('#8800ee44',200);
+  setEnemyHP(38);
+  await showBurst('三連斬!!','#cc44ff',650);
+  bumpCombo(99); await wait(200);
+
+  // ══════════════════════════════════════════
+  // BEAT 4 — NARUTO + LEONARDO carregam o Rasengan em paralelo
+  //          enquanto os 3 da espada mantêm pressão
+  // ══════════════════════════════════════════
+  // Os três da espada continuam acertando (raios ambientes rápidos)
+  const swordPressure=keepFiring(()=>{
+    if(Math.random()>.5) spawnBolt(CPOS[0].x,CPOS[0].y,EP.x+(Math.random()-.5)*60,EP.y+(Math.random()-.5)*40,'#8800ee',.3);
+    if(Math.random()>.5) spawnBolt(CPOS[2].x,CPOS[2].y,EP.x+(Math.random()-.5)*60,EP.y+(Math.random()-.5)*40,'#ff2200',.3);
+    if(Math.random()>.6) spawnOrb(CPOS[1].x,CPOS[1].y,EP.x,EP.y,'#00b4ff',6);
+  },80);
+
+  // Naruto e Leonardo carregam o Rasengan juntos
+  setActiveTurn('cs-naruto');
+  cx=W()/2;
+  // Naruto: orbes laranjas girando em espiral em direção ao centro
+  const rasIv=keepFiring(()=>{
+    const ang=Date.now()/120;
+    for(let k=0;k<3;k++){
+      const a=ang+k*2.09;
+      spawnOrb(CPOS[3].x+Math.cos(a)*30,CPOS[3].y+Math.sin(a)*30,cx,H()*.5,'#ff7300',8);
+    }
+    spawnRing(CPOS[3].x,CPOS[3].y,'#ff7300',4,130);
+    // Leonardo: raios elétricos dourados convergindo ao mesmo ponto
+    spawnBolt(CPOS[4].x,CPOS[4].y,cx+(Math.random()-.5)*30,H()*.5+(Math.random()-.5)*30,'#ffd000',.4);
+    spawnParts(CPOS[4].x,CPOS[4].y,3,['#ffd000','#fff'],8,-.04);
+    // esfera central cresce
+    spawnShock(cx,H()*.5,'#ffffff',20+Math.random()*30);
+    spawnShock(cx,H()*.5,'#ff7300',15+Math.random()*20);
+  },50);
+
+  await showDlg('🌀','NARUTO','#ff7300','RASENGAN — CARREGANDO!! Leo, mais chakra!!',900);
+  await wait(300);
+  await showDlg('⚡','LEONARDO','#ffd000','Injetando. Raio + Vento. Segurar.',700);
+  await wait(500);
+
+  // A esfera explode no inimigo
+  clearInterval(rasIv); clearInterval(swordPressure);
+  playImpact(); slowMotion(1100);
+  // Todos os 5 disparam juntos pro inimigo
+  IDS.forEach((id,i)=>{
+    setTimeout(()=>{
+      spawnBolt(CPOS[i].x,CPOS[i].y,EP.x,EP.y,COLS[i],.7);
+      spawnOrb(CPOS[i].x,CPOS[i].y,EP.x,EP.y,COLS[i],12);
+    },i*40);
+  });
+  spawnShock(EP.x,EP.y,'#ff7300',380); spawnShock(EP.x,EP.y,'#ffd000',320);
+  spawnParts(EP.x,EP.y,120,['#ff7300','#ffd000','#fff','#ff6600'],16,.04);
+  doFlash('#ff730066',300); doShake(28,600);
+  setEnemyHP(12);
+  // Todos ativos ao mesmo tempo
+  IDS.forEach(id=>document.getElementById(id)?.classList.add('active-turn'));
+  await showBurst('螺旋雷光弾!!','#ffd000',750);
+  bumpCombo(199); await wait(300);
+  IDS.forEach(id=>document.getElementById(id)?.classList.remove('active-turn'));
+
+  clearInterval(ambIv);
+
+  // Ele ainda tá de pé
+  await showDlg('🌑','SASUKE','#8800ee','...Chakra residual. Ele ainda respira. Inaceitável.',1200);
+  doShake(4,200);
+
+  await showDlg('🔥','EDUARDO','#ff1500','ENTÃO JUNTAMOS TUDO. AGORA!!',1000);
+  colorWash('#ff1500',.2,500); doShake(10,400);
+  CPOS.forEach((p,i)=>{setTimeout(()=>{spawnRing(p.x,p.y,COLS[i],5,150);},i*80);});
+
+  setActiveTurn(null);
+
+  // ─── PHASE 2 — CONVERGÊNCIA ───
+  await showPhase('五道合撃','GODŌ GŌGEKI — GOLPE DOS CINCO CAMINHOS','#cc00ff',1600);
+
+  await showDlg('🔥','EDUARDO','#ff1500',
+    'VAMOOOO!! Juntem o chakra!! Tô sentindo cada um de vocês aqui!! OBLITERAMOS ESSE CARA GALERA!!',2200);
+  doShake(12,500);doFlash('#ff150044',300);
+
+  bgColor='#550099';doShake(15,1500);
+
+  const convIv=keepFiring(()=>{
+    CPOS.forEach((p,i)=>{
+      if(Math.random()>.35){
+        spawnBolt(p.x,p.y,cx,H()*.45,COLS[i],.35);
+        spawnOrb(p.x,p.y,cx,H()*.45,COLS[i],9);
+      }
+      if(Math.random()>.6) spawnRing(p.x,p.y,COLS[i],9,180);
+    });
+    spawnShock(cx,H()*.5,'#ffffff',120);
+  },65);
+
+  await showDlg('🌑','SASUKE','#8800ee',
+    'Rinnegan: abertura total. Amaterasu penetrando todas as camadas. Susanoo dos Bijuus — ATIVADO.',2200);
+  doFlash('#8800ee33',200);doShake(15,400);
+
+  // SUSANOO DOS 5 BIJUUS APARECE
+  buildSusanoo();
+  doShake(30,800);doFlash('#8800ee66',500);
+  spawnShock(cx,H()*.5,'#8800ee',W()*.4);
+  spawnShock(cx,H()*.5,'#ff1500',W()*.35);
+  spawnShock(cx,H()*.5,'#00b4ff',W()*.3);
+  spawnShock(cx,H()*.5,'#ffd000',W()*.25);
+  spawnShock(cx,H()*.5,'#ff7300',W()*.2);
+  await wait(600);
+
+  await showDlg('🌀','NARUTO','#ff7300',
+    'O MAIOR SUSANOO DE BIJUUS QUE EXISTE!! Kurama tá uivando de chakra!! Eu nunca vi isso na história!!',2400);
+  doShake(20,600);
+
+  await showDlg('❄️','GUILHERME','#00b4ff',
+    'Campo: eterno. Zero escape. Ele não pode fugir dessa.',1800);
+  doFlash('#00b4ff22',200);doShake(12,300);
+
+  await showDlg('⚡','LEONARDO','#ffd000',
+    'Todos os vetores confirmados. Flecha de Indra carregando: todos os elementos em um. Impacto equivalente a 400 bombas bijuu.',2200);
+  doFlash('#ffd00022',200);doShake(12,300);
+
+  stopAll();
+
+  // ─── PHASE 3 — RASENGAN MÁXIMO + FLECHA DE INDRA ───
+  await showPhase('混沌輪廻爆','KONTON RINNE BAKU · GOLPE DEFINITIVO','#ffffff',1600);
+
+  await showDlg('🔥','EDUARDO','#ff1500',
+    'RASENGAN DOS CINCO ELEMENTOS!! Fogo, Gelo, Raio, Vento e Relâmpago — tudo num ponto só. AGORA!!',2400);
+  doShake(25,800);colorWash('#ff1500',.3,500);
+
+  // BUILD UP FINAL
+  const buildIv=keepFiring(()=>{
+    spawnShock(cx,H()*.5,'#fff',60+Math.random()*80);
+    CPOS.forEach((p,i)=>{
+      spawnBolt(p.x,p.y,cx,H()*.28,COLS[i],.45);
+      spawnParts(p.x,p.y,6,[COLS[i],'#fff'],12,-.04);
+    });
+    doFlash('#ffffff06',40);
+  },35);
+
+  await wait(500);
+
+  await showDlg('🌑','SASUKE','#8800ee',
+    'FLECHA DE INDRA — todos os elementos convergindo. Isso rasga qualquer defesa conhecida.',2000);
+  doShake(15,400);
+  for(let i=0;i<8;i++) setTimeout(()=>{
+    spawnBolt(cx-W()*.3,H()*.3+i*30,cx,H()*.45,'#8800ee',.6);
+  },i*60);
+  await wait(400);
+
+  await wait(400);stopAll();
+
+  // MASSIVE IMPACT — 400 BOMBAS BIJUU
+  for(let i=0;i<10;i++){
+    await wait(65);
+    doFlash(['#ff1500','#00b4ff','#ffd000','#ff7300','#8800ee','#fff','#ff0066','#00ff88','#ffcc00','#ff4400'][i]+'cc',100,.9);
+    doShake(30+i*5,180);
+    spawnShock(cx,H()*.45,COLS[i%5],500+i*80);
+  }
+
+  playImpact();slowMotion(1800);
+  doFlash('#ffffff',1800,1.0);doShake(55,1400);
+  hideSusanoo();
+
+  // MEGA explosion
+  ['#ff1500','#00b4ff','#ffd000','#8800ee','#ff7300'].forEach((c,i)=>{
+    spawnShock(cx,H()*.45,c,W()*(1-i*.12));
+  });
+  COLS.forEach((c,i)=>{spawnParts(cx,H()*.45,40,[c,'#fff','#ffd000'],16,-.08);});
+  spawnParts(cx,H()*.45,80,['#fff','#ffd000','#ff6600','#ff0066'],18,.04);
+
+  // Inimigo morre
+  setEnemyHP(0,200);
+  bumpCombo(777);bgColor='#ffffff';
+
+  // Ultimate name
+  $('ult-name').style.opacity='1';
+  await wait(500);
+
+  const afterIv=keepFiring(()=>{
+    spawnRing(cx,H()*.45,COLS[~~(Math.random()*5)],10,500);
+    if(Math.random()>.5) spawnParts(cx+(Math.random()-.5)*W()*.5,H()*.2+Math.random()*H()*.5,4,['#fff','#ffd000','#ff6600'],7,.05);
+  },300);
+
+  await wait(1200);
+
+  // ─── PÓS-GOLPE ───
+  $('ult-name').style.opacity='0';
+  stopAll();
+
+  await showDlg('🌑','SASUKE','#8800ee',
+    '...Que chakra absurdo. O Rinnegan mal processou a velocidade disso. Nunca vi igual em toda a história.',2400);
+
+  await showDlg('⚡','LEONARDO','#ffd000',
+    'Resultado: perfeito. Zero margem de erro. Exatamente como calculei — inevitável por natureza.',2200);
+
+  await showDlg('❄️','GUILHERME','#00b4ff',
+    'O campo deles colapsou por completo. Apaguei até a possibilidade de resistência.',2200);
+
+  await showDlg('🌀','NARUTO','#ff7300',
+    'AHAHAHAHAHA!! Kurama diz que nunca sentiu nada assim na história toda do chakra!! ESSES CARAS, CARA!!',2600);
+
+  // Peaceful lightning
+  const softIv=keepFiring(()=>{
+    CPOS.forEach((p,i)=>{if(Math.random()>.7){spawnRing(p.x,p.y,COLS[i],3,120);}});
+  },300);
+  bgColor='#0a0018';
+  await wait(400);
+
+  // ─── KIZUNA / LAÇO ───
+  await showPhase('絆','KIZUNA — O LAÇO','#ffd000',1200);
+
+  await showDlg('🔥','EDUARDO','#ff1500',
+    'Ei, ei, ei... para tudo um segundo, pessoal.',1800);
+  clearInterval(softIv);doShake(4,200);
+  await wait(300);
+
+  // CADA UM FALA NA SUA PERSONALIDADE — sem "eu amo lutar ao lado de vocês"
+  await showDlg('🔥','EDUARDO','#ff1500',
+    'VAMOOOO!! OBLITERAMOS ELES, GALERA!! Isso foi INSANO!! Tô tremendo de adrenalina aqui!!',3200);
+  CPOS.forEach((p,i)=>{setTimeout(()=>{spawnRing(p.x,p.y,'#ff1500',4,140);spawnParts(p.x,p.y,5,['#ff1500','#ffd000','#fff'],5,-.05);},i*100);});
+  doFlash('#ff150022',300);
+
+  await showDlg('❄️','GUILHERME','#00b4ff',
+    'Heh... foi fácil demais. Mas admito — quando a gente junto, até eu fico impressionado.',3200);
+  CPOS.forEach((p,i)=>{setTimeout(()=>{spawnRing(p.x,p.y,'#00b4ff',4,140);spawnParts(p.x,p.y,5,['#00b4ff','#a0f0ff','#fff'],5,-.05);},i*100);});
+  doFlash('#00b4ff22',300);
+
+  await showDlg('⚡','LEONARDO','#ffd000',
+    'Resultado esperado. Mas eu sabia que o Eduardo ia gritar. Sempre grita. É parte do plano.',3000);
+  CPOS.forEach((p,i)=>{setTimeout(()=>{spawnRing(p.x,p.y,'#ffd000',4,140);spawnParts(p.x,p.y,5,['#ffd000','#ff9900','#fff'],5,-.05);},i*100);});
+  doFlash('#ffd00022',300);
+
+  await showDlg('🌑','SASUKE','#8800ee',
+    '...Vocês são um nível à parte. Mesmo eu tenho que admitir. Bom trabalho... irmãos.',3400);
+  CPOS.forEach((p,i)=>{setTimeout(()=>{spawnRing(p.x,p.y,'#8800ee',4,140);spawnParts(p.x,p.y,5,['#8800ee','#bb00ff','#fff'],5,-.05);},i*100);});
+  doFlash('#8800ee22',300);
+
+  await showDlg('🌀','NARUTO','#ff7300',
+    'CARAAAAAAA!! Lendário!! Isso foi LENDÁRIO!! Kurama ta chorando de emoção!! DATTEBAYOOO!!',3800);
+  doShake(8,400);
+
+  // Explosão final dos chars
+  CPOS.forEach((p,i)=>{
+    setTimeout(()=>{
+      spawnShock(p.x,p.y,COLS[i],200);
+      spawnParts(p.x,p.y,12,[COLS[i],'#fff','#ffd000'],9,-.07);
+      doShake(5,180);
+    },i*350);
+  });
+  doFlash('#ffd00033',1200);bgColor='#100a00';
+
+  await wait(2200);
+
+  // END
+  stopAll();bgActive=false;
+  $('end-quote').innerHTML=
+    '"VAMOOOO!! Obliteramos eles galera!!"<br>'+
+    '<span style="font-size:.75em;color:#ff150099;letter-spacing:.15em">— Eduardo Uchiha</span><br><br>'+
+    '<span style="font-size:.72em;color:#ffffff66;letter-spacing:.25em">Eduardo · Guilherme · Leonardo · Naruto · Sasuke</span>';
+  const es=$('end-screen');es.style.opacity='1';es.style.pointerEvents='all';
+  const endIv=keepFiring(()=>{
+    spawnParts(Math.random()*W(),Math.random()*H()*.4,3,COLS,4,.05);
+  },400);
+  setTimeout(()=>clearInterval(endIv),4000);
+}
+</script>
+</body>
+</html>
